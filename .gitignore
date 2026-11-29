@@ -3,6 +3,9 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/master/VisualStudio.gitignore
 
+
+build/
+
 # User-specific files
 *.rsuser
 *.suo
@@ -365,4 +368,5 @@ FodyWeavers.xsd
 /Blake_GameEngine/Blake_GameEngine.vcxproj.filters
 /Blake_GameEngine/beholder.bcf
 /Blake_GameEngine/Blake_GameEngine.vcxproj
-*.buvf
+build_and_run.sh
+CMakeFiles/CMakeSystem.cmake

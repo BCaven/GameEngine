@@ -54,6 +54,11 @@ int main(int argc, char** argv)
 	auto InstancedSuzanne = Shape::fromFile("assets/suzanne.buvf");
 	auto InstancedCube = Shape::fromFile("assets/cube.buvf");
 	auto BlenderSuzanne = Shape::fromFile("assets/suzanne.buvf");
+	if (!InstancedSuzanne || !InstancedCube || !BlenderSuzanne)
+	{
+		logger->error("Aborting startup because a required mesh asset could not be loaded.");
+		return 1;
+	}
 	InstancedCube->setTexture(InstancedTexture);
 	InstancedSuzanne->setTexture(PinkTexture);
 	BlenderSuzanne->setTexture(InstancedTexture);

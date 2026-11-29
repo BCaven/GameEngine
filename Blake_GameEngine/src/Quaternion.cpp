@@ -159,7 +159,7 @@ Quaternion Quaternion::lookAt(glm::vec3 source, glm::vec3 dest)
 	{
 		float halfAngleYaw = acos(glm::dot(FORWARD, lookAtXZ)) * 0.5;
 		glm::vec3 rotAxis = lookAtVector.x > 0 ? UP : DOWN;
-		glm::vec3 quatYawImg = rotAxis * sin(halfAngleYaw);
+		glm::vec3 quatYawImg = rotAxis * sinf(halfAngleYaw);
 		quatYaw = Quaternion(quatYawImg.x, quatYawImg.y, quatYawImg.z, cos(halfAngleYaw));
 	}
 	else if (lookAtXZ.z < 0)
@@ -174,7 +174,7 @@ Quaternion Quaternion::lookAt(glm::vec3 source, glm::vec3 dest)
 		{
 			float halfAnglePitch = acos(glm::dot(lookAtXZ, lookAtVector)) * 0.5;
 			glm::vec3 rotAxis = lookAtVector.y < 0 ? RIGHT : LEFT;
-			glm::vec3 quatPitchImg = rotAxis * sin(halfAnglePitch);
+			glm::vec3 quatPitchImg = rotAxis * sinf(halfAnglePitch);
 			quatPitch = Quaternion(quatPitchImg.x, quatPitchImg.y, quatPitchImg.z, cos(halfAnglePitch));
 		}
 	}

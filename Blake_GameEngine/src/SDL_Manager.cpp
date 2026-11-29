@@ -1,5 +1,7 @@
 #include "SDL_Manager.h"
 
+#include <spdlog/spdlog.h>
+
 void SDL_Manager::closeWindow(std::uint32_t windowId)
 {
 	for (int i = 0; i < count; i++)
@@ -67,7 +69,9 @@ void SDL_Manager::spawnWindow(const std::string name, int width, int height, boo
 		GLenum glewerror = glewInit();
 		if (glewerror != GLEW_OK)
 		{
-			logger->error("Oh no, GLEW threw an error when starting");
+			const char* errorMessage = reinterpret_cast<const char*>(glewGetErrorString(glewerror));
+			logger->error("GLEW initialization failed with error {}: {}",
+				glewerror, errorMessage ? errorMessage : "unknown error");
 		}
 		glClearColor(1.0f, 0.0f, 1.0f, 1.0f);
 

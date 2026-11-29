@@ -1,6 +1,7 @@
 #pragma once
 #include <chrono>
 #include <atomic>
+#include <map>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_scancode.h>

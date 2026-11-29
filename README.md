@@ -24,3 +24,24 @@ On the list so far:
 - [ ] Radiance Cascades
 - [ ] ReSTIR Hardware RT
 - [ ] Neural Rendering
+
+
+# Building with CMake
+
+The CMake target builds the C++ application and copies its assets and shaders
+next to the executable. Configure and build it with:
+
+```sh
+cmake -S . -B build
+cmake --build build --config Debug
+```
+
+The required external dependencies are:
+
+- SDL3
+- OpenGL
+- GLEW
+- GLM
+- spdlog
+- stb_image (header only)
+- Python 3 development files (headers and library, for the Python C API)
