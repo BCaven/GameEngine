@@ -3,7 +3,7 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/master/VisualStudio.gitignore
 
-
+.venv/
 build/
 
 # User-specific files
@@ -370,3 +370,4 @@ FodyWeavers.xsd
 /Blake_GameEngine/Blake_GameEngine.vcxproj
 build_and_run.sh
 CMakeFiles/CMakeSystem.cmake
+.vscode/settings.json

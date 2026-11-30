@@ -23,10 +23,18 @@ The plan is to use this engine to test real-time rendering algorithms. \
 On the list so far:
 - [ ] Radiance Cascades
 - [ ] ReSTIR Hardware RT
-- [ ] Neural Rendering
+- [ ] Neural techniques for assisting path tracing
+- [ ] Voronoi cell volume tracing following [VoroTracing](https://github.com/zenseact/VoroTracing) and [Radiant Foam](https://radfoam.github.io/)
 
+# Voronoi cell traversal for rendering volumes
+
+This has two components:
+1. representing complex heterogeneous volumes without voxelizing the scene
+2. sub-surface scattering in meshes
 
 # Building with CMake
+
+> The following was tested on Ubuntu.
 
 The CMake target builds the C++ application and copies its assets and shaders
 next to the executable. Configure and build it with:

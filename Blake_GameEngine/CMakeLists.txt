@@ -17,6 +17,7 @@ add_executable(Blake_GameEngine
     src/Shape.cpp
     src/Texture.cpp
     src/Utility.cpp
+    src/Volume.cpp
 )
 
 target_include_directories(Blake_GameEngine
@@ -48,7 +49,10 @@ add_custom_target(copy_game_assets ALL
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/shaders"
         "$<TARGET_FILE_DIR:Blake_GameEngine>/shaders"
-    COMMENT "Copying game assets and shaders"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/python_scripts"
+        "$<TARGET_FILE_DIR:Blake_GameEngine>/python_scripts"
+    COMMENT "Copying assets, scripts, and shaders"
     VERBATIM
 )
 
