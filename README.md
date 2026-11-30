@@ -1,5 +1,7 @@
 # ML Game Engine
 
+![deferred rendering no lighitng](ProjectAssets/deferred_renderer_nolighting.png)
+
 This is a game engine built in C++ with CUDA and LibTorch support
 designed to provide a sandbox for ML-first techniques.
 
