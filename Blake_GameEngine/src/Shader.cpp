@@ -133,6 +133,89 @@ GLuint Shader::AddInput(std::string name)
 	return location;
 }
 
+GLuint Shader::FindSSBO(std::string name)
+{
+	auto val = SSBOList.find(name);
+	if (val == SSBOList.end())
+	{
+		// no data has been bound here.
+		logger->info("Adding binding for SSBO: {}", name);
+		auto blockIndex = glGetProgramResourceIndex(programID, GL_SHADER_STORAGE_BLOCK, name.c_str());
+
+		if (blockIndex == GL_INVALID_INDEX) {
+			logger->error("SSBO block not found or inactive: {}", name);
+			return GL_INVALID_INDEX;
+		}
+
+		GLint maxBindings = 0;
+		glGetIntegerv(GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS, &maxBindings);
+
+		if (nextSSBOBinding >= static_cast<GLuint>(maxBindings)) {
+			logger->error("Exceeded available SSBO binding points");
+			return GL_INVALID_INDEX;
+		}
+
+		glShaderStorageBlockBinding(programID, blockIndex, nextSSBOBinding);
+		SSBOBindings[name] = nextSSBOBinding;
+		nextSSBOBinding += 1;
+		// no data bound yet
+		SSBOList[name] = GL_INVALID_INDEX;
+	}
+	return SSBOBindings[name];
+}
+
+template <typename T>
+void Shader::LoadSSBO(std::string name, std::vector<T> data)
+{
+	if (data.size() == 0)
+	{
+		logger->error("Tried to load no data to {}", name);
+		return;
+	}
+	auto location = FindSSBO(name);
+
+	if (location == GL_INVALID_INDEX)
+	{
+		logger->error("No location for SSBO: {}", name);
+		return;
+	}
+	GLuint buffer = GL_INVALID_INDEX;
+
+	glCreateBuffers(1, &buffer);
+	glNamedBufferStorage(buffer, static_cast<GLsizeiptr>(data.size() * sizeof(T)), data.data(), 0);
+	SSBOList[name] = buffer;
+
+	// automatically bind the SSBO as well
+	BindSSBO(name);
+}
+
+template void Shader::LoadSSBO<glm::vec4>(
+    std::string, std::vector<glm::vec4>);
+template void Shader::LoadSSBO<uint32_t>(
+    std::string, std::vector<uint32_t>);
+template void Shader::LoadSSBO<glm::uvec4>(
+    std::string, std::vector<glm::uvec4>);
+
+void Shader::BindSSBO(std::string name)
+{
+	// check SSBOList first
+	auto val = SSBOList.find(name);
+	if (val == SSBOList.end())
+	{
+		// no data has been bound here.
+		logger->warn("Tried to bind to SSBO named {} but no data has been found under that name", name);
+		return;
+	}
+	auto location = FindSSBO(name);
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, location, SSBOList[name]);
+	
+}
+
+void Shader::DeleteSSBO(std::string name)
+{
+
+}
+
 template <typename T>
 void Shader::SetInput(std::string name, T value)
 {
@@ -182,8 +265,3 @@ void Shader::SetInput<glm::mat4>(std::string name, glm::mat4 value)
 	glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));
 }
 
-template <>
-void Shader::SetInput<GLuint>(std::string name, GLuint value)
-{
-	
-}

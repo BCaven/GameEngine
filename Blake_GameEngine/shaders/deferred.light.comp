@@ -1,12 +1,119 @@
-#version 430
+#version 450
 layout(local_size_x = 16, local_size_y = 16) in;
 
+// TODO: This could probably be bindless as well.
 layout(rgba8, binding = 0) uniform writeonly image2D outImage;
+
+const float FLT_MAX = 3.402823466e+38;
+const uint UINT_MAX = 0xFFFFFFFFu;
+const float EPSILON = 0.001;
 
 uniform sampler2D gAlbedo;
 uniform sampler2D gNormal;
 uniform sampler2D gDepth;
 uniform mat4 invViewProj;
+uniform vec3 cameraPosition;
+
+uniform int numVolumes;
+
+// SSBOs
+/**
+    std::vector<glm::vec4> points;
+	std::vector<uint32_t> offsets;
+	std::vector<uint32_t> adjacency;
+	std::vector<glm::uvec4> ranges;
+*/
+readonly buffer Points {
+    vec4 points[];
+};
+readonly buffer Offsets {
+    uint offsets[];
+};
+readonly buffer Adjacency {
+    uint adjacency[];
+};
+readonly buffer Ranges {
+    uvec4 ranges[]; // points_start, points_count, offset_base, adjacency_base
+};
+
+void makeRay(ivec2 px, ivec2 size, out vec3 direction)
+{
+    vec2 ndcXY = ((vec2(px) + vec2(0.5)) / vec2(size)) * 2.0 - 1.0;
+
+    vec4 nearH = invViewProj * vec4(ndcXY, -1.0, 1.0);
+    vec4 farH = invViewProj * vec4(ndcXY, 1.0, 1.0);
+
+    vec3 nearWorld = nearH.xyz / nearH.w;
+    vec3 farWorld = farH.xyz / farH.w;
+    direction = normalize(farWorld - nearWorld);
+}
+
+// TODO: rethink how we pass volumes around
+// for now, not worrying about it because we only have one (and no BVH anyways)
+// TODO: going to assume that each volume's adjacency list has been updated to match their actual indicies
+vec4 intersectVolume(vec3 origin, vec3 direction, uint volumeIndex, uint startCell, float startTime)
+{
+    float maxIntersections = 100.f;
+    float intersections = 0.f;
+    // TODO: get starting point - right now this is actually "first point"
+    uint currentCell = startCell; 
+    uint lastCell = ranges[volumeIndex].x + ranges[volumeIndex].y;
+    uint baseOffset = ranges[volumeIndex].z;
+    uint baseAdjacency = ranges[volumeIndex].w;
+
+    // TODO: entry time
+    float tCurrent = startTime;
+
+    while (intersections < maxIntersections)
+    {
+        float bestT = FLT_MAX;
+        uint nextCell = lastCell + 1; // Using an out of bounds cell as DEAD, TODO: this is probably a bad idea
+        vec3 currentPoint = points[currentCell].xyz;
+        // get adjacency list of neighbors
+        for (uint edge = offsets[currentCell]; edge < offsets[currentCell + 1u]; ++edge)
+        {
+            uint neighborCell = adjacency[edge];
+            
+
+            vec3 neighborPoint = points[neighborCell].xyz;
+            vec3 n = neighborPoint - currentPoint; 
+            float denom = dot(direction, n);
+            if (denom <= EPSILON)
+            {
+                continue;
+            }
+            float t = dot((currentPoint + neighborPoint) / 2.f - origin, n) / denom;
+            if (t <= tCurrent + EPSILON)
+            {
+                continue;
+            }
+            if (t < bestT)
+            {
+                bestT = t;
+                nextCell = neighborCell;
+            }
+        }
+        if (nextCell > lastCell) // TODO: or outside volume AABB
+        {
+            // TODO: integrate
+            return vec4(intersections / maxIntersections);
+        }
+
+        tCurrent = bestT;
+        currentCell = nextCell;
+
+        intersections += 1.f;
+
+        // for each neighbor:
+        //      check intersection
+        // if closest face = NONE:
+        //      stop
+        // else:
+        //      get next point and continue
+
+    }
+    return vec4(intersections / maxIntersections);
+}
 
 void main()
 {
@@ -15,14 +122,33 @@ void main()
     if (px.x >= size.x || px.y >= size.y) return;   // dispatch is rounded up
 
     float depth = texelFetch(gDepth, px, 0).r;
-    if (depth >= 1.0) {                              // nothing drawn here
-        imageStore(outImage, px, vec4(0.4, 0.4, 0.4, 1.0));
-        return;
+    vec3 albedo = vec3(0.4, 0.4, 0.4);
+    if (depth < 1.0) {                              // nothing drawn here
+        albedo = texelFetch(gAlbedo, px, 0).rgb;
+        vec3 n = normalize(texelFetch(gNormal, px, 0).xyz);
     }
 
-    vec3 albedo = texelFetch(gAlbedo, px, 0).rgb;
-    vec3 n = normalize(texelFetch(gNormal, px, 0).xyz);
     float diffuse = 1.f; 
+
+    vec3 direction = vec3(0.0);
+    makeRay(px, size, direction);
+
+    // Only checking the first volume for now to make sure upload worked and traversal algorithm works
+    // TODO later: gDepth can be used to establish start/stop times?
+    uint startCell = UINT_MAX;
+    float bestDist = FLT_MAX;
+    for (uint prospectCell = 0; prospectCell < ranges[0].y; ++prospectCell)
+    {
+        vec3 range = points[prospectCell].xyz - cameraPosition;
+        float d = dot(range, range);
+        if (d < bestDist)
+        {
+            bestDist = d;
+            startCell = prospectCell;
+        }
+    }
+    // TODO: change this
+    albedo += intersectVolume(cameraPosition, direction, 0, startCell, 0).xyz;
 
     imageStore(outImage, px, vec4(albedo * diffuse, 1.0));
 }

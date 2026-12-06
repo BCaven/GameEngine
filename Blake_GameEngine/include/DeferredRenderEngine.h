@@ -1,5 +1,7 @@
 #pragma once
 #include "RenderEngine.h"
+#include "Shader.h"
+#include "Volume.h"
 
 class DeferredRenderEngine : public RenderEngine
 {
@@ -10,6 +12,9 @@ class DeferredRenderEngine : public RenderEngine
 
 	GLuint lightingOut = 0;
 	GLuint lightingFbo = 0;
+
+
+	void uploadVolumeData();
 
 public:
 	/**
@@ -23,6 +28,10 @@ public:
 	DeferredRenderEngine(std::string shaderPrefix);
 	void initialize(std::shared_ptr<SceneGraph> SceneGraph_ptr) override;
 	void RenderFrame(double Delta) override;
+	
+
+	std::vector<std::shared_ptr<Volume>> volumes;
+	
 
 	/**
 	For deferred I do not think the lighting pass will see anything that is not from the gBuffer

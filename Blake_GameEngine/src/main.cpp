@@ -7,6 +7,7 @@
 #include "SceneGraph.h"
 #include "BillboardObject.h"
 #include "Texture.h"
+#include "Volume.h"
 //#include "SceneGraphBVH_cpu.h"
 
 #include <glm/glm.hpp>
@@ -62,6 +63,11 @@ int main(int argc, char** argv)
 	InstancedCube->setTexture(InstancedTexture);
 	InstancedSuzanne->setTexture(PinkTexture);
 	BlenderSuzanne->setTexture(InstancedTexture);
+
+
+	logger->info("Building voronoi graph");
+	auto testVolume = Volume::fromFile("assets/example_voronoi.bvgf");
+
 	logger->info("Scene graph:");
 	auto sceneGraph = std::make_shared<SceneGraph>();
 
@@ -69,12 +75,13 @@ int main(int argc, char** argv)
 	Engine engine = Engine(sceneGraph);
 	
 	auto CameraObject = engine.SpawnObject<Camera>("assets/Cone.bcf");
-	auto SuzanneObject = engine.SpawnObject<GameObject>(InstancedSuzanne, glm::vec3(-1.5, 0, 0), glm::vec3(1), glm::vec3(0));
-	auto CubeObject = engine.SpawnObject<GameObject>(InstancedCube, glm::vec3(1.5, 0, 0), glm::vec3(1), glm::vec3(0));
-	auto SpinningSuzanne = engine.SpawnObject<RotatingObject>(BlenderSuzanne, glm::vec3(1, 0, 0), glm::vec3(0, 2, 0));
+	auto SuzanneObject = engine.SpawnObject<GameObject>(InstancedSuzanne, glm::vec3(-2.5, 0, 2), glm::vec3(1), glm::vec3(0));
+	auto CubeObject = engine.SpawnObject<GameObject>(InstancedCube, glm::vec3(2.5, 0, -2), glm::vec3(1), glm::vec3(0));
+	auto SpinningSuzanne = engine.SpawnObject<RotatingObject>(BlenderSuzanne, glm::vec3(1, 0, 0), glm::vec3(2, 2, 2));
 	sceneGraph->setActiveCamera(CameraObject);
 
 	auto renderEngine = std::make_shared<DeferredRenderEngine>();
+	renderEngine->volumes.push_back(testVolume); // TODO: this should be in the scene graph, not directly in the renderEngine
 	renderEngine->initialize(engine.GetSceneGraph());
 	renderEngine->SetRenderCamera(CameraObject);
 
@@ -82,7 +89,8 @@ int main(int argc, char** argv)
 
 
 	double prevTime = Utility::getTimeSeconds();
-	while (!KeyInputs::QUIT)
+	bool quit = false;
+	while (!quit)
 	{
 		// keyinputs should be in a different thread
 		inputManager.handleKeyInputs();
@@ -91,10 +99,10 @@ int main(int argc, char** argv)
 		prevTime = Utility::getTimeSeconds();
 
 		renderEngine->RenderFrame(Delta);
-		
+		quit |= KeyInputs::QUIT;
 		if (debugging::checkOpenGLErrors("Main Render Loop", 90))
 		{
-			KeyInputs::QUIT = true;
+			quit = true;
 		}
 		
 		std::this_thread::sleep_for(1ms);

@@ -51,7 +51,7 @@ add_custom_target(copy_game_assets ALL
         "$<TARGET_FILE_DIR:Blake_GameEngine>/shaders"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${CMAKE_CURRENT_SOURCE_DIR}/python_scripts"
-        "$<TARGET_FILE_DIR:Blake_GameEngine>/python_scripts"
+        "$<TARGET_FILE_DIR:Blake_GameEngine>/"
     COMMENT "Copying assets, scripts, and shaders"
     VERBATIM
 )

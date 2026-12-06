@@ -48,8 +48,12 @@ class Shader
 	using InputType = std::variant<int, float, glm::vec2, glm::vec3, glm::vec4, glm::mat4>;
 	std::vector<std::pair<GLuint, InputType>> inputs;
 
-	std::map<std::string, GLuint> nameIndexMap;
+	using SSBOFormats = std::variant<std::vector<float>, std::vector<uint32_t>, std::vector<glm::vec4>, std::vector<glm::uvec4>>;
 
+	std::map<std::string, GLuint> nameIndexMap;
+	std::map<std::string, GLuint> SSBOList; // this might not be necessary but it should be nice for garbage collection
+	std::map<std::string, GLuint> SSBOBindings;
+	GLuint nextSSBOBinding = 0;
 	GLuint checkInput(std::string name);
 
 
@@ -67,11 +71,14 @@ public:
 	template <typename T>
 	void SetInput(std::string name, T value);
 
+	GLuint FindSSBO(std::string name);
+
+	template <typename T>
+	void LoadSSBO(std::string name, std::vector<T> data);
+
+	void BindSSBO(std::string name);
+
+	void DeleteSSBO(std::string name);
+
 	void initShader();
-
-
-	
-
-
 };
-

@@ -371,3 +371,4 @@ FodyWeavers.xsd
 build_and_run.sh
 CMakeFiles/CMakeSystem.cmake
 .vscode/settings.json
+Blake_GameEngine/assets/example_voronoi.bvgf

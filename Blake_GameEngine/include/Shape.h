@@ -16,7 +16,7 @@
 #include "Texture.h"
 
 /*
-TODO: make shapes instance-able
+TODO: shape constructor crashes on empty shape
 
 even though these are technically an abstraction on top of the mesh data stored on the gpu
 

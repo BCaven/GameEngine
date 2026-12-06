@@ -11,12 +11,15 @@ DeferredRenderEngine::DeferredRenderEngine(std::string shaderPrefix) :
 	}
 	lightingFbo = 0;
 	lightingOut = 0;
+
+	if (debugging::checkOpenGLErrors())
+	{
+		exit(1);
+	}
 }
 
 void DeferredRenderEngine::initialize(std::shared_ptr<SceneGraph> SceneGraph_ptr)
 {
-	debugging::checkOpenGLErrors("initialize: entry", __LINE__);   // anything before this isn't your code
-
 	// TODO: inputs for geo and light shaders
 	glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
@@ -34,18 +37,59 @@ void DeferredRenderEngine::initialize(std::shared_ptr<SceneGraph> SceneGraph_ptr
 	spdlog::info("viewport: {} {} {} {}", dims[0], dims[1], dims[2], dims[3]);
 
 	gbuffer.Create(dims[2], dims[3]);
-	debugging::checkOpenGLErrors("after gbuffer.Create", __LINE__);
 
 	glGenFramebuffers(1, &lightingFbo);
 	glBindFramebuffer(GL_FRAMEBUFFER, lightingFbo);
 	rendering::makeTex2D(gbuffer.width, gbuffer.height, lightingOut, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, GL_COLOR_ATTACHMENT0);
-	debugging::checkOpenGLErrors("after lightingFbo", __LINE__);
 	spdlog::info("lightingFbo status: 0x{:x}", glCheckFramebufferStatus(GL_FRAMEBUFFER));
+
+	uploadVolumeData();
+
+	LightingPassShader.AddInput("cameraPosition");
+	LightingPassShader.AddInput("invViewProj");
+}
+
+void DeferredRenderEngine::uploadVolumeData()
+{
+	/*
+	TODO: this might be better in the scene graph since the AABBs will need to be in the scene graph
+
+	for now, going to just check all of them?
+	
+	
+	*/
+	std::vector<glm::vec4> points;
+	std::vector<uint32_t> offsets;
+	std::vector<uint32_t> adjacency;
+	std::vector<glm::uvec4> ranges;
+	logger->info("Loading {} volumes", volumes.size());
+	// upload all volumes in the scene graph in shader storage buffer object
+	for (const auto& v : volumes)
+	{
+		uint32_t points_start = points.size();
+		uint32_t points_count = v->points.size();
+		uint32_t offset_base = offsets.size();
+		uint32_t adjacency_base = adjacency.size();
+		points.insert(points.end(), v->points.begin(), v->points.end());
+		
+		// TODO: these need to be shifted properly for when there is more than one volume present
+		offsets.insert(offsets.end(), v->offsets.begin(), v->offsets.end());		
+		adjacency.insert(adjacency.end(), v->adjacency.begin(), v->adjacency.end());
+		ranges.push_back(glm::uvec4(points_start, points_count, offset_base, adjacency_base));
+
+		// TODO: also going to need AABB for each in the scene graph
+	}
+
+	// upload data
+	LightingPassShader.LoadSSBO("Points", points);
+	LightingPassShader.LoadSSBO("Offsets", offsets);
+	LightingPassShader.LoadSSBO("Adjacency", adjacency);
+	LightingPassShader.LoadSSBO("Ranges", ranges);
+
 }
 
 void DeferredRenderEngine::RenderFrame(double Delta)
 {
-	debugging::checkOpenGLErrors("start of RenderFrame", __LINE__);
 	RenderQueue = sceneGraph->GetAllObjects();
 	if (!RenderCamera)
 	{
@@ -84,11 +128,11 @@ void DeferredRenderEngine::RenderFrame(double Delta)
 	}
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-	debugging::checkOpenGLErrors("After geometry pass", 79);
 	// then lighting pass
 	// bind gbuffer
 	LightingPassShader.Use();
 	LightingPassShader.SetInput("invViewProj", glm::inverse(view_projection));
+	LightingPassShader.SetInput("cameraPosition", RenderCamera->GetPosition());
 
 	// gBuffer
 	glActiveTexture(GL_TEXTURE0);
@@ -100,32 +144,28 @@ void DeferredRenderEngine::RenderFrame(double Delta)
 	LightingPassShader.SetInput("gAlbedo", 0);
 	LightingPassShader.SetInput("gNormal", 1);
 	LightingPassShader.SetInput("gDepth", 2);
-	debugging::checkOpenGLErrors("After binding gbuffer textures", 95);
+	LightingPassShader.SetInput("numVolumes", static_cast<int>(volumes.size()));
+
 
 	glBindImageTexture(0, lightingOut, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
-	debugging::checkOpenGLErrors("After binding lightingOut texture", 97);
 
 	// dispatch compute shader
 	GLuint x = (gbuffer.width + 15) / 16;
 	GLuint y = (gbuffer.height + 15) / 16;
 	GLuint z = 1;
 	glDispatchCompute(x, y, z);
-	debugging::checkOpenGLErrors("After dispatching compute shader", 105);
 
 	glMemoryBarrier(GL_FRAMEBUFFER_BARRIER_BIT);
 
-	debugging::checkOpenGLErrors("After getting memory barrier", 109);
 
 	// get it on screen
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, lightingFbo);
 	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 
-	debugging::checkOpenGLErrors("After binding frame buffer", 115);
 
 	// this is bad.
 	glBlitFramebuffer(0, 0, gbuffer.width, gbuffer.height, 0, 0, gbuffer.width, gbuffer.height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 
-	debugging::checkOpenGLErrors("After blit", 120);
 
 	for (int i = 2; i >= 0; --i) {
 		glActiveTexture(GL_TEXTURE0 + i);
@@ -135,6 +175,5 @@ void DeferredRenderEngine::RenderFrame(double Delta)
 	glBindVertexArray(0);
 	glUseProgram(0);
 
-	debugging::checkOpenGLErrors("After going back to program zero", 130);
 
 }
