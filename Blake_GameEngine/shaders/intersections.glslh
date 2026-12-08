@@ -1,0 +1,2 @@
+
+vec4 intersectVolume(vec3 origin, vec3 direction, uint volumeIndex, uint startCell, float startTime, uint aabbIndex);

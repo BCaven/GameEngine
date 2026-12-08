@@ -1,0 +1,7 @@
+// structs
+struct AABB{
+    vec4 min;
+    vec4 max;
+};
+
+void makeRay(ivec2 px, ivec2 size, out vec3 direction);

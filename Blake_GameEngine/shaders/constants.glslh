@@ -1,0 +1,3 @@
+const float FLT_MAX = 3.402823466e+38;
+const uint UINT_MAX = 0xFFFFFFFFu;
+const float EPSILON = 0.001;

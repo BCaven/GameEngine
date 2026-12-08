@@ -1,4 +1,3 @@
-#version 430
 smooth in vec3 normal;
 smooth in vec2 uvCoord;
 
